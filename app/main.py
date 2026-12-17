@@ -1,9 +1,17 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List
 from .pairings import generate_round_robin
 
 app = FastAPI(title="Tournament Pairing Server")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Разрешаем запросы с любых адресов
+    allow_credentials=True,
+    allow_methods=["*"],  # Разрешаем все методы (GET, POST, OPTIONS)
+    allow_headers=["*"],  # Разрешаем все заголовки
+)
 
 class ParticipantsRequest(BaseModel):
     participants: List[str] = Field(
@@ -49,3 +57,8 @@ def create_pairings(request: ParticipantsRequest):
         pairs = [RoundPair(player1=p1, player2=p2) for p1, p2 in round_pairs]
         result.append(RoundResponse(round_number=idx, pairs=pairs))
     return PairingResponse(total_rounds=len(result), rounds=result)
+from fastapi.responses import JSONResponse
+
+@app.get("/openapi.json", include_in_schema=False)
+def get_openapi():
+    return JSONResponse(app.openapi())
